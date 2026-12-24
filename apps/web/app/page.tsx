@@ -417,6 +417,9 @@ async function listSavedSessions(options?: ListSavedSessionsOptions): Promise<Sa
   }
   const query = params.toString()
   const response = await fetch(`/api/v1/research/sessions${query ? `?${query}` : ''}`)
+  if (workspaceApiUnavailable(response)) {
+    return []
+  }
   if (!response.ok) {
     throw new Error(`Failed to list saved sessions: ${response.status}`)
   }
@@ -577,8 +580,20 @@ async function exportWorkspaceEvaluationDashboard(options?: ListSavedSessionsOpt
   return response
 }
 
+// The hosted demo ships without the FastAPI workspace service. When the API answers
+// "not found" or "unavailable", list endpoints return an empty workspace instead of
+// surfacing raw status codes to visitors.
+const WORKSPACE_API_UNAVAILABLE = new Set([404, 502, 503, 504])
+
+function workspaceApiUnavailable(response: Response): boolean {
+  return WORKSPACE_API_UNAVAILABLE.has(response.status)
+}
+
 async function listRegressionPacks(): Promise<ResearchRegressionPackSummary[]> {
   const response = await fetch('/api/v1/research/sessions/regression/packs')
+  if (workspaceApiUnavailable(response)) {
+    return []
+  }
   if (!response.ok) {
     throw new Error(`Failed to list regression packs: ${response.status}`)
   }
@@ -710,6 +725,9 @@ async function exportBriefVersion(savedId: string, versionId: string): Promise<R
 
 async function listCollections(): Promise<ResearchCollectionSummary[]> {
   const response = await fetch('/api/v1/collections')
+  if (workspaceApiUnavailable(response)) {
+    return []
+  }
   if (!response.ok) {
     throw new Error(`Failed to list collections: ${response.status}`)
   }
